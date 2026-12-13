@@ -2,13 +2,15 @@ import { useState } from 'react'
 import { Camera, Film, Images, Play } from 'lucide-react'
 import Modal from '../components/Modal'
 import PageHero from '../components/PageHero'
-import { galleryItems } from '../data'
+import demo from '../../backend/app/demo_content.json'
+import { useSiteContent, type Photo } from '../lib/site-api'
 
 type Filter = 'all' | 'photo' | 'video'
 
 export default function Gallery() {
+  const galleryItems = useSiteContent<Photo[]>('/public/gallery', demo.gallery as Photo[])
   const [filter, setFilter] = useState<Filter>('all')
-  const [selected, setSelected] = useState<(typeof galleryItems)[number] | null>(null)
+  const [selected, setSelected] = useState<Photo | null>(null)
   const visibleItems = galleryItems.filter((item) => filter === 'all' || item.type === filter)
 
   return (
@@ -23,7 +25,7 @@ export default function Gallery() {
           </div>
           <span>{visibleItems.length} материалов</span>
         </div>
-        <p className="demo-notice gallery-notice">Фотографии и события демонстрационные. Замените их настоящими материалами организации и публикуйте изображения детей только с согласия законных представителей.</p>
+        {visibleItems.length === 0 && <p>В этом разделе пока нет материалов.</p>}
         <div className="media-grid">
           {visibleItems.map((item, index) => (
             <button className={`media-card media-card-${(index % 3) + 1}`} key={item.id} onClick={() => setSelected(item)} aria-label={`Открыть: ${item.title}`}>

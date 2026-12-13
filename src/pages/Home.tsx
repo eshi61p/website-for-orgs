@@ -3,10 +3,12 @@ import { Link } from 'react-router'
 import { ArrowRight, CalendarHeart, FileCheck2, HandHeart, HeartHandshake, Palette, ShieldCheck, Sparkles, UsersRound } from 'lucide-react'
 import DonationCards from '../components/DonationCards'
 import Modal from '../components/Modal'
-import { newsItems } from '../data'
+import demo from '../../backend/app/demo_content.json'
+import { formatNewsDate, useSiteContent, type News } from '../lib/site-api'
 
 export default function Home() {
-  const [selectedNews, setSelectedNews] = useState<(typeof newsItems)[number] | null>(null)
+  const newsItems = useSiteContent<News[]>('/public/news', demo.news.map(item => ({ ...item, content: item.text, is_published: true })))
+  const [selectedNews, setSelectedNews] = useState<News | null>(null)
 
   const scrollToDonate = () => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -104,7 +106,7 @@ export default function Home() {
           <div className="news-grid">
             {newsItems.map((news) => (
               <article className="news-card" key={news.id}>
-                <div className="news-meta"><span>{news.category}</span><time>{news.date}</time></div>
+                <div className="news-meta"><span>{news.category}</span><time>{formatNewsDate(news.published_at)}</time></div>
                 <h3>{news.title}</h3>
                 <p>{news.summary}</p>
                 <button className="text-link" onClick={() => setSelectedNews(news)}>Читать новость <ArrowRight size={18} /></button>
@@ -152,9 +154,9 @@ export default function Home() {
 
       {selectedNews && (
         <Modal title={selectedNews.title} onClose={() => setSelectedNews(null)}>
-          <div className="news-modal-meta">{selectedNews.category} · {selectedNews.date}</div>
+          <div className="news-modal-meta">{selectedNews.category} · {formatNewsDate(selectedNews.published_at)}</div>
           <p className="modal-lead">{selectedNews.summary}</p>
-          <p>{selectedNews.text}</p>
+          <p>{selectedNews.content}</p>
           <Link to="/contacts" className="text-link">Задать вопрос организации <ArrowRight size={18} /></Link>
         </Modal>
       )}

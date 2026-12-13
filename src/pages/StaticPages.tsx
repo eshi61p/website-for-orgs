@@ -1,5 +1,6 @@
+import { useSiteContent, type ContactsContent } from '../lib/site-api'
 import { Link } from 'react-router'
-import { ArrowRight, Check, Download, FileText, HandHeart, HeartHandshake, Mail, MessageCircle, Gift, Palette, Phone, UserRound, UsersRound } from 'lucide-react'
+import { ArrowRight, Check, Download, FileText, HandHeart, HeartHandshake, Mail, Gift, Palette, Phone, UserRound, UsersRound } from 'lucide-react'
 import DonationCards from '../components/DonationCards'
 import PageHero from '../components/PageHero'
 import { documents, team } from '../data'
@@ -151,16 +152,17 @@ export function Help() {
 }
 
 export function Contacts() {
+  const contacts = useSiteContent<ContactsContent>('/public/contacts', { text: 'Свяжитесь с нами удобным способом или воспользуйтесь полезными ссылками.', links: [] })
   return (
     <>
-      <PageHero title="Давайте поговорим" text="Свяжитесь с нами любым удобным способом: по электронной почте, по телефону или через группу ВКонтакте." note="Мы открыты к общению" />
+      <PageHero title="Давайте поговорим" text={contacts.text} note="Мы открыты к общению" />
       <section className="section"><div className="container contacts-single">
         <div className="contact-details">
           <h2>Контакты организации</h2>
           <div><Mail size={23} /><span><strong>Электронная почта</strong>Добавьте официальный адрес почты</span></div>
           <div><Phone size={23} /><span><strong>Телефон</strong>Добавьте рабочий номер организации</span></div>
-          <div><MessageCircle size={23} /><span><strong>Группа ВКонтакте</strong>Добавьте ссылку на официальную группу организации</span></div>
-          <p className="demo-notice">Контактные данные пока не заполнены. Перед публикацией замените эти подсказки настоящей почтой, телефоном и ссылкой на группу VK.</p>
+
+          {contacts.links.length > 0 && <section><h3>Полезные ссылки</h3><ul>{contacts.links.map(link => <li key={link.id}><a className="text-link" href={link.url}>{link.title}</a></li>)}</ul></section>}
         </div>
       </div></section>
       <section className="section soft-section"><div className="container faq-container">

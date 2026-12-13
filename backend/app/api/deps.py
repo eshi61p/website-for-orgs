@@ -1,35 +1,24 @@
-# backend/app/api/deps.py
+from hashlib import sha256
+from time import time
 from typing import Annotated
-from fastapi import Depends, Header, HTTPException
+
+from fastapi import Depends, HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.database import get_db
-from app.models import Admin
+from app.models import AdminSession
 
-async def get_admin_from_headers(
-    x_client_verify: str = Header(...),
-    x_client_fingerprint: str = Header(...),
-    db: AsyncSession = Depends(get_db)
-) -> Admin:
-    """
-    Проверяет заголовки от Nginx (mTLS) и находит админа в БД.
-    """
-    if x_client_verify != "SUCCESS":
-        raise HTTPException(status_code=403, detail="Invalid client certificate")
 
-    # Ищем админа по отпечатку сертификата
-    from sqlalchemy import select
-    stmt = select(Admin).where(
-        Admin.cert_fingerprint == x_client_fingerprint,
-        Admin.is_active == True
-    )
-    result = await db.execute(stmt)
-    admin = result.scalar_one_or_none()
-
-    if not admin:
-        raise HTTPException(status_code=403, detail="Admin not found or inactive")
-    
-    return admin
-
-# Типы для аннотаций, чтобы было удобно писать в роутах
 DbSession = Annotated[AsyncSession, Depends(get_db)]
-CurrentAdmin = Annotated[Admin, Depends(get_admin_from_headers)]
+SESSION_COOKIE = "org_admin_session"
+
+
+async def get_admin(request: Request, db: DbSession) -> AdminSession:
+    token = request.cookies.get(SESSION_COOKIE, "")
+    session = await db.get(AdminSession, sha256(token.encode()).hexdigest()) if token else None
+    if not session or session.expires_at <= time():
+        raise HTTPException(401, "Войдите в панель управления.")
+    return session
+
+
+CurrentAdmin = Annotated[AdminSession, Depends(get_admin)]
