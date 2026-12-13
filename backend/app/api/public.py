@@ -6,6 +6,8 @@ from app.models import (
     News, TeamMember, Document, DonationTarget, 
     Program, FAQItem, OrganizationSetting
 )
+from app.content import get_contact_intro
+from app.models import GalleryItem, SiteLink
 from app.schemas import NewsPublic, BootstrapResponse
 
 router = APIRouter(prefix="/public", tags=["Public"])
@@ -19,7 +21,7 @@ async def get_bootstrap(db=Depends(get_db)):
     # Настройки
     settings_stmt = select(OrganizationSetting)
     settings_res = await db.execute(settings_stmt)
-    settings_dict = {row.key: row.value for row in settings_res.scalars()}
+    settings_dict = {row.key: row.value for row in settings_res.scalars() if not row.key.startswith("_")}
     
     # Активные цели пожертвований
     donations_stmt = select(DonationTarget).where(DonationTarget.is_active == True).order_by(DonationTarget.sort_order)
@@ -31,8 +33,8 @@ async def get_bootstrap(db=Depends(get_db)):
     
     return {
         "settings": settings_dict,
-        "donation_targets": [dict(row._mapping) for row in donations_res.scalars()],
-        "programs": [dict(row._mapping) for row in programs_res.scalars()]
+        "donation_targets": [row for row in donations_res.scalars()],
+        "programs": [row for row in programs_res.scalars()]
     }
 
 @router.get("/news", response_model=list[NewsPublic])
@@ -45,7 +47,7 @@ async def get_news(
     stmt = (
         select(News)
         .where(News.is_published == True)
-        .order_by(News.published_at.desc())
+        .order_by(News.published_at.desc(), News.id.desc())
         .limit(limit)
         .offset(offset)
     )
@@ -57,18 +59,29 @@ async def get_team(db=Depends(get_db)):
     """Список активных сотрудников."""
     stmt = select(TeamMember).where(TeamMember.is_active == True).order_by(TeamMember.sort_order)
     result = await db.execute(stmt)
-    return [dict(row._mapping) for row in result.scalars()]
+    return [row for row in result.scalars()]
 
 @router.get("/documents")
 async def get_documents(db=Depends(get_db)):
     """Список опубликованных документов."""
     stmt = select(Document).where(Document.is_published == True).order_by(Document.sort_order)
     result = await db.execute(stmt)
-    return [dict(row._mapping) for row in result.scalars()]
+    return [row for row in result.scalars()]
 
 @router.get("/faq")
 async def get_faq(db=Depends(get_db)):
     """Список частых вопросов."""
     stmt = select(FAQItem).where(FAQItem.is_published == True).order_by(FAQItem.sort_order)
     result = await db.execute(stmt)
-    return [dict(row._mapping) for row in result.scalars()]
+    return [row for row in result.scalars()]
+
+
+@router.get("/gallery")
+async def get_gallery(db=Depends(get_db)):
+    return (await db.scalars(select(GalleryItem).order_by(GalleryItem.id))).all()
+
+
+@router.get("/contacts")
+async def get_contacts(db=Depends(get_db)):
+    links = (await db.scalars(select(SiteLink).order_by(SiteLink.id))).all()
+    return {"text": await get_contact_intro(db), "links": links}

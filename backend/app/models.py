@@ -71,3 +71,26 @@ class OrganizationSetting(Base):
     key = Column(String, primary_key=True)
     value = Column(Text)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+class GalleryItem(Base):
+    __tablename__ = "gallery_items"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    type = Column(String, nullable=False)
+    title = Column(String, nullable=False)
+    date = Column(String, nullable=False)
+    image = Column(String, nullable=False)
+    alt = Column(String, nullable=False)
+    description = Column(Text, nullable=False)
+
+
+class SiteLink(Base):
+    __tablename__ = "site_links"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    title = Column(String, nullable=False)
+    url = Column(Text, nullable=False)
+
+
+class AdminSession(Base):
+    __tablename__ = "admin_sessions"
+    token_hash = Column(String(64), primary_key=True)
+    expires_at = Column(BigInteger, nullable=False)
